@@ -54,10 +54,12 @@ Each release carries two anchor assets:
 ```
 cosign verify-blob \
   --bundle meshlogic-verify.spki.bundle.json \
-  --certificate-identity-regexp '^https://github\.com/MeshLogic-Pty-Ltd/MeshLogic-Platform-Prod/\.github/workflows/publish-verifier\.yml@' \
+  --certificate-identity-regexp '^https://github\.com/MeshLogic-Pty-Ltd/(MeshLogic-Platform-Prod|meshlogic-platform)/\.github/workflows/publish-verifier\.yml@' \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com \
   meshlogic-verify.spki.b64
 ```
+
+The identity names our build repository under both of its names. It was renamed from `MeshLogic-Platform-Prod` to `meshlogic-platform`, and the certificate records the name at signing time: `meshlogic-verify-v1.0.0` was signed under the old name, every release since under the new one. The pattern still requires our organisation and the exact workflow file, so a fork or another workflow does not match.
 
 `Verified OK` means: this SPKI was signed by MeshLogic's official `publish-verifier` workflow (the `--certificate-identity-regexp`), the certificate was issued by GitHub's OIDC-backed Fulcio (`--certificate-oidc-issuer`), and the event is recorded in Rekor. Then confirm the anchored bytes are the key your binary trusts:
 
