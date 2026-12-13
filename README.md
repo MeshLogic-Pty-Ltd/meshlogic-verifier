@@ -81,8 +81,12 @@ No difference → the key the verifier is pinned to is the same key MeshLogic's 
 
 The verifier also prints the bundle's signed **scope** (`SCOPE:` line): a `committed-only` bundle deliberately excludes not-yet-anchored evidence so its overall verdict can be a clean PROVEN; a `full-export` bundle includes everything and grades each record honestly.
 
+## For audit firms
+
+Before an engagement team relies on this tool's output, read the [validation pack for audit firms](docs/auditor-validation-pack.md). It covers what a PROVEN verdict does and does not establish, how to test the tool yourself (including with a tamper of your own), what to file in working papers, and what is not yet available.
+
 ## Provenance
 
-- Builds are reproducible (`cargo build --locked --release`) and pinned to the live production signing key at release time.
+- Builds use locked dependencies (`cargo build --locked --release`) and are pinned to the live production signing key at release time. Bit-for-bit reproduction of a release by someone outside the release pipeline has not yet been done; see the [validation pack](docs/auditor-validation-pack.md#10-not-yet-available).
 - Built on GitHub-hosted runners only — never on infrastructure that holds any signing material.
 - The verifier's own pinned roots — not anything read out of a bundle — are the trust anchor.
