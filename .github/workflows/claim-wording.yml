@@ -1,0 +1,26 @@
+name: Claim wording
+
+# Blocks wording that over-claims what a verified bundle proves. The banned phrases, what to say
+# instead, and the reasons are in scripts/check_claim_wording.py.
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  claim-wording:
+    name: Claim wording
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Tests for the check
+        run: python3 -m unittest discover -s scripts/tests -v
+      - name: Scan the repository
+        run: python3 scripts/check_claim_wording.py
