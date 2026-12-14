@@ -15,7 +15,9 @@ Most firms require a tool to be approved before an engagement team relies on its
 - what each verdict means, and what it does not mean (§6);
 - what goes in the working papers (§7);
 - what the firm still has to do (§8);
-- where the method's independence currently stands (§9), and what is not yet available (§10).
+- where the method's independence currently stands (§9), and what is not yet available (§10);
+- where the tool sits against the standards a firm is likely to apply (§11);
+- a template for documenting the use of a tool the firm has not approved (§12).
 
 The tool is designed so that **the firm does not need to trust MeshLogic** to rely on its result. You can re-perform every step below on your own machine, against sources MeshLogic does not control.
 
@@ -124,6 +126,91 @@ A fair objection: MeshLogic built the verifier that checks MeshLogic's evidence.
 | Printable verification report for working papers | not yet available |
 | Independent review of the verifier's code | not yet done |
 | Bit-for-bit reproduction of a release build by someone outside MeshLogic's release pipeline | not yet done. The build is pinned (`cargo build --locked --release`), but nobody has yet re-performed it independently and compared the output. |
+
+## 11. Standards map
+
+This section points to the paragraphs a firm is likely to look at when deciding whether, and how, to use the tool. It paraphrases them. It is not professional advice. The firm reads the standards itself and makes its own judgement. Each paragraph number below was checked against the published text named in the "Source" column.
+
+### 11.1 Where the tool's output is relevant
+
+| Standard | Paragraphs | What they ask, in brief | Where the tool is relevant | What the tool leaves to the firm |
+|---|---|---|---|---|
+| IAASB proposed ISA 500 (Revised), *Audit Evidence*: exposure draft ED-500 (2026) | 11, 12, 13; A4; A46 to A50 | The auditor evaluates the relevance and reliability of information intended to be used as audit evidence, considering its source and the reliability attributes that matter for the procedure (11). For information produced by the entity, accuracy and completeness are evaluated as needed (12). A4 lists the attributes: accuracy, completeness, authenticity, absence of bias, credibility. Authenticity covers both an authorised source and absence of inadequate alteration. A49 lists understanding the authenticity features of digital documents, such as digital signatures, as one procedure where authenticity matters. A50: not every record needs an authenticity check. | **Authenticity**, on both limbs: the record was sealed by the named producer, and has not changed since it was sealed (§2). | Accuracy, completeness, absence of bias and credibility (§3, §8). Whether authenticity is significant for the procedure at all. |
+| PCAOB AS 1105, *Audit Evidence*, paragraph .10A (adopted in PCAOB Release 2024-007; effective for fiscal years beginning on or after 15 December 2025) | .10A and note 3B | For external information the company received electronically and then gives to the auditor, the auditor understands the source and how the company received, kept and processed it, including any modification. The auditor then either tests the information for modification by the company or tests the controls over that, including IT general and automated controls. PCAOB Release 2025-004 (18 September 2025) is a policy statement on implementing .10A(b). | **Modification after sealing.** A record that verifies PROVEN has not changed since it was sealed. | What happened to the information before sealing, and the company's process for receiving it. The firm decides whether verification is a test for modification under .10A(b) in its circumstances. |
+| IAASB ISQM 1, *Quality Management for Firms* | 32(f); A100, A101, A104 | The firm's quality objective covers appropriate technological resources (32(f)). A100 lists what a firm considers about an IT application, for example whether it operates as designed, whether its outputs suit their purpose, and the skills needed to use it. A101: a firm may prohibit applications until approved, or set policies for engagement teams using an application the firm has not approved. | This pack is written to supply the A100 matters for the firm's approval process (§4, §5, §9, §10). | The approval decision, and the firm's own policies. |
+| IAASB ISA 220 (Revised), *Quality Management for an Audit of Financial Statements* | 25 to 28; A66, A67 | The engagement partner is responsible for the resources the engagement uses being used appropriately (28). Where an IT application is not firm-approved, firm policy may require competence to use it, testing of how it operates and how secure it is, and particular documentation on the audit file (A66). A67 lists factors for the partner's judgement: compliance with firm policy, the application operates as intended, and personnel are competent. | §12 is a template for that documentation. | The engagement partner's judgement. |
+| APRA CPS 234, *Information Security* (in force from 1 July 2019) | 27 to 34 | A regulated entity tests the effectiveness of its information security controls through a systematic testing program, matched to threat, criticality and exposure (27). It assesses third parties' testing where it relies on it (28), escalates deficiencies it cannot fix in time (29), and uses skilled, functionally independent testers (30). It reviews the program's sufficiency at least annually (31). Internal audit reviews the design and operating effectiveness of the controls, including third parties' (32 to 34). | Internal audit or a tester can verify, independently and offline, that evidence the entity supplies about a control has not changed since it was sealed. | Whether the controls are effective. The tool tests evidence, not controls (§3). |
+
+### 11.2 Not yet mapped
+
+| Item | State |
+|---|---|
+| AICPA guide *SOC 2 Reporting on an Examination of Controls at a Service Organization Relevant to Security, Availability, Processing Integrity, Confidentiality, or Privacy* | **Not mapped.** The guide is not freely available, and MeshLogic has not checked the relevant paragraphs against the current edition. This pack will not cite paragraph numbers it has not read. |
+| ISA 500 (Revised) as a final standard | ED-500 (2026) is an exposure draft, with comments due 15 December 2026. Paragraph numbers and wording may change before it is final, and it has no effective date yet. The current ISA 500 applies until then. This table will be re-checked when the final standard is published. |
+
+### 11.3 Sources
+
+| Standard | Source |
+|---|---|
+| ED-500 (2026) | IAASB, *Proposed International Standard on Auditing 500 (Revised), Audit Evidence*, exposure draft, August 2026 |
+| AS 1105 .10A | PCAOB Release No. 2024-007 (12 June 2024) and PCAOB Release No. 2025-004 (18 September 2025) |
+| ISQM 1 | IAASB, *International Standard on Quality Management 1*, effective 15 December 2022 |
+| ISA 220 (Revised) | IAASB, *ISA 220 (Revised)*, effective for periods beginning on or after 15 December 2022 |
+| CPS 234 | APRA, *Prudential Standard CPS 234 Information Security*, July 2019 |
+
+## 12. Template: documenting use of a tool the firm has not approved
+
+Under ISA 220 (Revised) A66, firm policy may call for particular documentation on the audit file before a team uses an IT application the firm has not approved. This template collects what an engagement team is likely to need. Adapt it to the firm's own policy, which takes precedence over it.
+
+```text
+ENGAGEMENT
+  Client / period:
+  Engagement partner:
+  Firm policy applied (name, version):
+  Firm approval status of meshlogic-verify:  [ ] approved  [ ] not approved  [ ] approval pending
+
+TOOL (pack §4, §7)
+  Release tag:
+  SHA-256 of the binary used:
+  Obtained from (URL):
+  Signature check (cosign) output filed at:
+
+INTENDED USE
+  Audit procedure(s) the output will support:
+  Reliability attribute(s) the output addresses:   authenticity (origin; no alteration after sealing)
+  Attributes NOT addressed by the tool, and the
+  procedures performed for them instead (pack §3, §8):
+    accuracy:
+    completeness:
+    other:
+
+OPERATES AS INTENDED (pack §5; ISQM 1 A100; ISA 220 A66-A67)
+  T1 positive control       result / exit code:          [ ] not run, reason:
+  T2 one byte changed       result / exit code:          [ ] not run, reason:
+  T3 different key          result / exit code:          [ ] not run, reason:
+  T4 corrupted bundle       result / exit code:          [ ] not run, reason:
+  T5 firm's own tamper      what was changed:  result / exit code:
+  Performed by / date:
+
+SECURITY OF USE
+  Machine it ran on:
+  Run offline:  [ ] yes  [ ] no
+  Where bundles and outputs are stored:
+
+COMPETENCE
+  Team members who ran it, and how they were briefed:
+
+KNOWN LIMITS CONSIDERED (pack §3, §9, §10)
+  Items in §10 not yet available that affect this use:
+  Independent review of the tool's code:  not yet done (pack §9)
+
+RESULTS RELIED ON (pack §7)
+  For each bundle: bundle SHA-256 | SCOPE line | verdict summary | exit code | report filed at
+
+CONCLUSION
+  Engagement partner's judgement that use is appropriate, and its basis:
+  Signed / date:
+```
 
 ## Reporting a problem
 
