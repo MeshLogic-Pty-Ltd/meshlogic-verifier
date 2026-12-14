@@ -8,12 +8,15 @@ discounts the whole method, so this is a blocking check, not a style note.
 
 What it scans: every file git tracks, except binaries. Two things a plain line-by-line grep misses
 are handled on purpose:
-  * look-alike hyphens and spaces (U+2010, U+2011 non-breaking hyphen, U+2012, U+2013, U+00AD soft
-    hyphen, U+00A0 no-break space) are folded to "-" and " " before matching;
+  * look-alike characters: text is NFKC-normalised (fullwidth letters and dashes become ASCII),
+    invisible format characters (zero-width space/joiners, soft hyphen, BOM: Unicode category Cf)
+    are removed, every dash (category Pd, e.g. U+2011 non-breaking hyphen, U+2014 em dash) and the
+    minus sign U+2212 become "-", and every space separator becomes " ";
   * a phrase broken across a line wrap ("tamper-\\nproof", "audit\\nready") still matches, because
     runs of whitespace are collapsed before matching. A hit is reported at the line it starts on.
 
-An exemption is a NAMED line with a reason, never a pattern. The check cannot tell whose claim a
+An exemption is a NAMED line, the NAMED phrase(s) it may contain, and a reason; never a pattern. A
+second banned phrase added to an exempt line is still caught. The check cannot tell whose claim a
 sentence makes, so each "this sentence states the rule, it does not make the claim" is a reviewed
 decision. An exemption whose file or line has gone is itself a failure: a stale exemption would wave
 through the next over-claim written in its place.
@@ -25,14 +28,16 @@ from __future__ import annotations
 
 import re
 import subprocess
+import unicodedata
 import sys
 from pathlib import Path
-from typing import Dict, Iterable, List, NamedTuple, Tuple
+from typing import Dict, FrozenSet, Iterable, List, NamedTuple, Tuple
 
 ROOT = Path(__file__).resolve().parent.parent
 
 
 class Banned(NamedTuple):
+    key: str
     pattern: "re.Pattern[str]"
     say_instead: str
 
@@ -43,13 +48,13 @@ class Banned(NamedTuple):
 SEP = r"(?:-? ?)"
 
 BANNED: Tuple[Banned, ...] = (
-    Banned(re.compile(r"tamper" + SEP + r"proof", re.I), "tamper-evident: alteration is detected, not prevented"),
-    Banned(re.compile(r"audit" + SEP + r"ready", re.I), "ready for your auditor to test"),
-    Banned(re.compile(r"replace[sd]? (?:audit )?(?:sampling|procedures)", re.I),
+    Banned("tamper-proof", re.compile(r"tamper" + SEP + r"proof", re.I), "tamper-evident: alteration is detected, not prevented"),
+    Banned("audit-ready", re.compile(r"audit" + SEP + r"ready", re.I), "ready for your auditor to test"),
+    Banned("replaces-sampling", re.compile(r"replace[sd]? (?:audit )?(?:sampling|procedures)", re.I),
            "additional assurance alongside your existing procedures"),
-    Banned(re.compile(r"proves? compliance", re.I), "proves the record is intact and when it was sealed"),
-    Banned(re.compile(r"unforgeable", re.I), "a forged or altered record fails verification"),
-    Banned(re.compile(r"blockchain", re.I), "signed, hash-chained, and witnessed in a public transparency log"),
+    Banned("proves-compliance", re.compile(r"proves? compliance", re.I), "proves the record is intact and when it was sealed"),
+    Banned("unforgeable", re.compile(r"unforgeable", re.I), "a forged or altered record fails verification"),
+    Banned("blockchain", re.compile(r"blockchain", re.I), "signed, hash-chained, and witnessed in a public transparency log"),
 )
 
 # Whole files exempt, with the reason. Only files that must spell out the banned phrases.
@@ -58,23 +63,38 @@ EXEMPT_FILES: Dict[str, str] = {
     "scripts/tests/test_check_claim_wording.py": "positive controls quote the banned phrases",
 }
 
-# Single lines exempt: file -> exact substring of the line -> reason.
-EXEMPT_LINES: Dict[str, Dict[str, str]] = {
+# Single lines exempt: file -> exact substring of the line -> (banned keys allowed on it, reason).
+EXEMPT_LINES: Dict[str, Dict[str, Tuple[FrozenSet[str], str]]] = {
     "docs/auditor-validation-pack.md": {
-        "The verifier is **tamper-evident**, not tamper-proof:":
+        "The verifier is **tamper-evident**, not tamper-proof:": (
+            frozenset({"tamper-proof", "replaces-sampling"}),
             "states the rule to the reader (tamper-evident, NOT tamper-proof; does NOT replace sampling)",
+        ),
     },
 }
 
-_FOLD = str.maketrans({
-    "‐": "-", "‑": "-", "‒": "-", "–": "-", "­": "-",
-    " ": " ", " ": " ", " ": " ",
-})
+_MINUS = "\u2212"
 
 
 def fold(text: str) -> str:
-    """Fold look-alike hyphens and spaces to ASCII. One char in, one char out (offsets survive)."""
-    return text.translate(_FOLD)
+    """Normalise look-alikes to ASCII so a banned phrase cannot hide behind them.
+
+    NFKC, then drop format characters (Cf: zero-width space/joiners, soft hyphen, BOM), then map
+    every dash (Pd) and the minus sign to "-" and every space separator (Zs) to " ". Newlines are
+    never added or removed, so line numbers computed afterwards are the file's own.
+    """
+    out = []
+    for ch in unicodedata.normalize("NFKC", text):
+        cat = unicodedata.category(ch)
+        if cat == "Cf":
+            continue
+        if cat == "Pd" or ch == _MINUS:
+            out.append("-")
+        elif cat == "Zs":
+            out.append(" ")
+        else:
+            out.append(ch)
+    return "".join(out)
 
 
 def collapse(text: str) -> Tuple[str, List[int]]:
@@ -116,7 +136,7 @@ def find_overclaims(path: str, text: str) -> List[Hit]:
             start = line_of[m.start()]
             end = line_of[m.end() - 1]
             span = "\n".join(lines[start - 1:end])
-            if any(s in span for s in exempt):
+            if any(s in span and banned.key in keys for s, (keys, _reason) in exempt.items()):
                 continue
             hits.append(Hit(path, start, m.group(0), banned.say_instead))
     return sorted(hits)
@@ -142,6 +162,11 @@ def stale_exemptions(texts: Dict[str, str]) -> List[str]:
     for rel in EXEMPT_FILES:
         if rel not in texts:
             problems.append(f"exempt file {rel} is no longer tracked")
+    known = {b.key for b in BANNED}
+    for rel, subs in EXEMPT_LINES.items():
+        for s, (keys, _reason) in subs.items():
+            for k in sorted(keys - known):
+                problems.append(f'exempt line "{s}" in {rel} names an unknown phrase key "{k}"')
     for rel, subs in EXEMPT_LINES.items():
         if rel not in texts:
             problems.append(f"exempt-line file {rel} is no longer tracked")

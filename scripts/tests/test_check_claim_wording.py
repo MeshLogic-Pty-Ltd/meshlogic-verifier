@@ -32,6 +32,21 @@ class PositiveControls(unittest.TestCase):
             self.assertEqual(len(hits(f"a tamper{h}proof record")), 1, repr(h))
             self.assertEqual(len(hits(f"audit{h}ready")), 1, repr(h))
 
+    def test_more_lookalikes(self):
+        # U+2212 minus, U+2014 em dash, U+FF0D fullwidth hyphen, fullwidth letters.
+        for s in ("tamper\u2212proof", "audit\u2014ready", "tamper\uff0dproof", "\uff54\uff41\uff4d\uff50\uff45\uff52-proof"):
+            self.assertEqual(len(hits(s)), 1, repr(s))
+
+    def test_invisible_characters_are_removed(self):
+        # Zero-width space, zero-width joiner, word joiner, BOM, soft hyphen inside a phrase.
+        for z in ("\u200b", "\u200d", "\u2060", "\ufeff", "\u00ad"):
+            self.assertEqual(len(hits(f"un{z}forgeable")), 1, repr(z))
+            self.assertEqual(len(hits(f"block{z}chain")), 1, repr(z))
+
+    def test_line_numbers_survive_normalisation(self):
+        found = hits("\ufeffa\u200b\nb\uff0dc\nit is audit\u2011ready\n")
+        self.assertEqual([h.line for h in found], [3])
+
     def test_no_break_space(self):
         self.assertEqual(len(hits("it proves compliance")), 1)
 
@@ -68,6 +83,24 @@ class Exemptions(unittest.TestCase):
         self.assertEqual(hits(line + " It does not replace sampling.", path), [])
         # The same phrase on another line of the same file is still caught.
         self.assertEqual(len(hits(line + "\nAnd it is tamper-proof.", path)), 1)
+
+    def test_exempt_line_allows_only_its_named_phrases(self):
+        # #6980 review gap 2: a second, different banned phrase on an exempt line is still caught.
+        path = "docs/auditor-validation-pack.md"
+        line = next(iter(cw.EXEMPT_LINES[path]))
+        found = hits(line + " It is audit-ready and unforgeable.", path)
+        self.assertEqual(sorted(h.phrase for h in found), ["audit-ready", "unforgeable"])
+
+    def test_exemption_with_unknown_key_is_reported(self):
+        texts = {p: "" for p in cw.EXEMPT_FILES}
+        line = next(iter(cw.EXEMPT_LINES["docs/auditor-validation-pack.md"]))
+        texts["docs/auditor-validation-pack.md"] = line
+        saved = dict(cw.EXEMPT_LINES["docs/auditor-validation-pack.md"])
+        try:
+            cw.EXEMPT_LINES["docs/auditor-validation-pack.md"] = {line: (frozenset({"tamperproof"}), "typo")}
+            self.assertTrue(any("unknown phrase key" in p for p in cw.stale_exemptions(texts)))
+        finally:
+            cw.EXEMPT_LINES["docs/auditor-validation-pack.md"] = saved
 
     def test_exempt_files_skip(self):
         for path in cw.EXEMPT_FILES:
