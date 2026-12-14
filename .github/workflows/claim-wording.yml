@@ -1,7 +1,7 @@
 name: Claim wording
 
-# Blocks wording that over-claims what a verified bundle proves (for example "tamper-proof",
-# "audit-ready"). See scripts/check_claim_wording.py for the list and the reasons.
+# Blocks wording that over-claims what a verified bundle proves. The banned phrases, what to say
+# instead, and the reasons are in scripts/check_claim_wording.py.
 
 on:
   pull_request:

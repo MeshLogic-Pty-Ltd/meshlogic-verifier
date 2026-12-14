@@ -37,11 +37,14 @@ class Banned(NamedTuple):
     say_instead: str
 
 
-# Matching runs on folded text (see fold()), so "-" here also covers the look-alike hyphens,
-# and " " covers any run of whitespace including a line break.
+# Matching runs on folded, collapsed text (see fold() and collapse()), so "-" here also covers the
+# look-alike hyphens, and " " covers any run of whitespace including a line break. SEP allows the
+# two words to be joined, hyphenated, spaced, or hyphenated at a line end ("tamper-" / "proof").
+SEP = r"(?:-? ?)"
+
 BANNED: Tuple[Banned, ...] = (
-    Banned(re.compile(r"tamper[- ]?proof", re.I), "tamper-evident: alteration is detected, not prevented"),
-    Banned(re.compile(r"audit[- ]?ready", re.I), "ready for your auditor to test"),
+    Banned(re.compile(r"tamper" + SEP + r"proof", re.I), "tamper-evident: alteration is detected, not prevented"),
+    Banned(re.compile(r"audit" + SEP + r"ready", re.I), "ready for your auditor to test"),
     Banned(re.compile(r"replace[sd]? (?:audit )?(?:sampling|procedures)", re.I),
            "additional assurance alongside your existing procedures"),
     Banned(re.compile(r"proves? compliance", re.I), "proves the record is intact and when it was sealed"),
