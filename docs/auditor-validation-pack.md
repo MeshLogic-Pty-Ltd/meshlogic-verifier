@@ -64,17 +64,23 @@ Known gap: the Windows binary is not yet Authenticode-signed, so a locked-down W
 
 A firm should see the tool fail before it trusts a pass. A tool that has only ever said PROVEN has not been tested.
 
+The expected results below are for meshlogic-verify release `meshlogic-console-v2.17.0` (14 December 2026). Record the release you ran in the working papers.
+
 | Test | Bundle | Expected verdict | Expected exit code |
 |---|---|---|---|
 | T1 Positive control | a genuine sample bundle | every record PROVEN | 0 |
-| T2 One byte changed in one record | tampered sample A | that record ALTERED, the others PROVEN | 2 |
-| T3 Record re-signed with a different key | tampered sample B | UNTRUSTED_KEY | 2 |
+| T2 One byte changed in one record, file not re-signed | tampered sample A | every record UNTRUSTED_KEY. The summary says the events were not checked because the bundle's signature does not verify ("the file may have been changed after it was signed") | 2 |
+| T3 Bundle signed with a different key | tampered sample B | every record UNTRUSTED_KEY | 2 |
 | T4 Corrupted bundle file | tampered sample C | MALFORMED | 2 |
-| T5 The firm's own tamper | the genuine sample, edited by the firm | the edited record is not PROVEN | 2 |
+| T5 The firm's own tamper | the genuine sample, edited by the firm | no record reported intact: every record UNTRUSTED_KEY, or MALFORMED if the edit breaks the file | 2 |
 
 T5 matters most. On a copy of the genuine sample, the firm makes a change of its own choosing and confirms that the tool catches it. Pre-built tampered samples only show that the tool catches the tampering MeshLogic chose.
 
-**Availability:** the sample bundles for T1 to T4 are **not yet published**. When they are, they will be built from synthetic data in MeshLogic's own demo tenant and will contain no client information. Until then, T5 can be run on any genuine bundle the firm has received, with the client's agreement. Record in the approval file that T1 to T4 were not run, rather than leaving out this section.
+**Why T2 fails the whole bundle.** The bundle's signature covers every record. A change made by anyone who does not hold MeshLogic's signing key breaks that signature, and the tool checks it first. So the tool reports that no record could be checked, rather than naming the changed record. It does not report the bundle as intact. To find which record changed, ask for a fresh copy from the source and compare the two files.
+
+Each record also carries its own seal: an inclusion proof to a root that an independent timestamp authority stamped and a public transparency log witnessed. If the holder of the signing key changed a record and re-signed the bundle, the signature would pass, but that record would read ALTERED, and the other records would keep their own verdicts. That case cannot be built without MeshLogic's production key, so no published sample shows it.
+
+**Availability:** the sample bundles for T1 to T4 are **not yet published**. When they are, they will be built from synthetic data and signed with a published test key, never the production key, so a sample can never be mistaken for real evidence. They will contain no client information, and this section will say how to run them. Until then, T5 can be run on any genuine bundle the firm has received, with the client's agreement. Record in the approval file that T1 to T4 were not run, rather than leaving out this section.
 
 ## 6. Verdicts
 
@@ -82,7 +88,7 @@ T5 matters most. On a copy of the genuine sample, the firm makes a change of its
 |---|---|---|
 | PROVEN | The signature, commitment, timestamp and transparency-log witness all check out against the pinned roots. | Rely on integrity and origin for this record, within the limits in §3. |
 | ALTERED | The record's content does not match what was sealed. | Treat it as a finding. Do not rely on the record; ask the client how it changed. |
-| UNTRUSTED_KEY | The record was signed by a key other than the pinned production key. | Treat it as a finding: the record did not come from the sealed production path. |
+| UNTRUSTED_KEY | The bundle's signature is missing, does not verify against the pinned production key, or was made with another key. Most often the file was changed after it was signed. It applies to every record in the bundle, because none could be checked. | Treat it as a finding. Do not rely on any record in the file. Ask for a fresh copy from the source. If the fresh copy verifies, compare the two to find what changed. |
 | NOT_YET_ANCHORED | The record is sealed, but its commitment has not yet been anchored. | Not a failure. Verify again after the anchoring interval, or request a `committed-only` bundle. |
 | NOT_YET_WITNESSED | The commitment is anchored, but the transparency-log witness is not yet present. | Not a failure. Verify again later. |
 | MALFORMED | The bundle or record cannot be parsed. | Request a new export. If it happens again, treat it as a finding. |
