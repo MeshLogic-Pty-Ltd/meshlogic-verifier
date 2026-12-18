@@ -113,7 +113,11 @@ Record, for each engagement:
 - for each bundle relied on: the bundle file's SHA-256, the `SCOPE:` line, the full verifier report and the exit code;
 - the limits in §3, stated as limits.
 
-A printable report designed to be filed as-is is not yet available. Until it is, file the verifier's text output.
+From release `meshlogic-console-v2.18.0` (18 December 2026), the verifier writes a report designed to be filed as-is:
+
+    meshlogic_verify <bundle.zip> --report <new-file.html>
+
+This writes one self-contained HTML page (print it to PDF from a browser) and a JSON file with the same content beside it. It never overwrites an existing file. If the report cannot be written, the result is still printed and the exit code is 74. The same bundle checked with the same verifier file gives the same bytes, so a reviewer can run the check again and compare. The page leaves a line for the date the firm ran it. With an earlier release, file the verifier's text output.
 
 ## 8. What the firm still does
 
@@ -137,7 +141,6 @@ A fair objection: MeshLogic built the verifier that checks MeshLogic's evidence.
 |---|---|
 | Sample bundles for §5, T1 to T4 | not yet published |
 | Authenticode-signed Windows build | not yet published |
-| Printable verification report for working papers | not yet available |
 | Independent review of the verifier's code | not yet done |
 | Bit-for-bit reproduction of a release build by someone outside MeshLogic's release pipeline | not yet done. The build is pinned (`cargo build --locked --release`), but nobody has yet re-performed it independently and compared the output. |
 
