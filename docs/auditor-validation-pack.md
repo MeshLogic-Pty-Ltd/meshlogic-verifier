@@ -72,13 +72,21 @@ The expected results below are for meshlogic-verify release `meshlogic-console-v
 | T2 One byte changed in one record, file not re-signed | tampered sample A | every record UNTRUSTED_KEY. The summary says the events were not checked because the bundle's signature does not verify ("the file may have been changed after it was signed") | 2 |
 | T3 Bundle signed with a different key | tampered sample B | every record UNTRUSTED_KEY | 2 |
 | T4 Corrupted bundle file | tampered sample C | MALFORMED | 2 |
-| T5 The firm's own tamper | the genuine sample, edited by the firm | no record reported intact: every record UNTRUSTED_KEY, or MALFORMED if the edit breaks the file | 2 |
+| T5 The firm's own tamper | the genuine sample, with a record's content changed by the firm | no record reported intact: every record UNTRUSTED_KEY, or MALFORMED if the edit breaks the file | 2 |
 
 T5 matters most. On a copy of the genuine sample, the firm makes a change of its own choosing and confirms that the tool catches it. Pre-built tampered samples only show that the tool catches the tampering MeshLogic chose.
 
+**What counts as a T5 change.** The signature covers the bundle's *content*: the file is parsed, put into one canonical form (RFC 8785), and that form is what was signed. So T5 must change content: a record's timestamp, hash or event field, the scope, or a commitment. Some edits change the file but no signed content, and the tool correctly still reports them PROVEN:
+
+- formatting: whitespace, line breaks, or the order of keys;
+- a field added that the verifier does not read (it is dropped when the file is parsed);
+- the convenience labels `signature.key_id` and `signer_fingerprint_sha256`. Trust comes only from the key the verifier pins, never from these labels.
+
+A re-stamp token (`restamp_tst_der_b64`) also sits outside the signature, so a timestamp can be re-stamped after signing. A changed or added re-stamp cannot make a period PROVEN that was not: a bad one lowers it to NOT_YET_WITNESSED, and a good one beside the original leaves it as it was. Record in the working papers exactly what was changed, so a reviewer can see that T5 changed content.
+
 **Why T2 fails the whole bundle.** The bundle's signature covers every record. A change made by anyone who does not hold MeshLogic's signing key breaks that signature, and the tool checks it first. So the tool reports that no record could be checked, rather than naming the changed record. It does not report the bundle as intact. To find which record changed, ask for a fresh copy from the source and compare the two files.
 
-Each record also carries its own seal: an inclusion proof to a root that an independent timestamp authority stamped and a public transparency log witnessed. If the holder of the signing key changed a record and re-signed the bundle, the signature would pass, but that record would read ALTERED, and the other records would keep their own verdicts. That case cannot be built without MeshLogic's production key, so no published sample shows it.
+Each record also carries its own seal: an inclusion proof to its period's root. Once that root is anchored and witnessed, an independent timestamp authority has stamped it and a public transparency log has witnessed it; until then the record reads NOT_YET_ANCHORED or NOT_YET_WITNESSED (§6). If the holder of the signing key changed a record and re-signed the bundle, the signature would pass, but that record would read ALTERED, and the other records would keep their own verdicts. That case cannot be built without MeshLogic's production key, so no published sample shows it.
 
 **Availability:** the sample bundles for T1 to T4 are **not yet published**. When they are, they will be built from synthetic data and signed with a published test key, never the production key, so a sample can never be mistaken for real evidence. They will contain no client information, and this section will say how to run them. Until then, T5 can be run on any genuine bundle the firm has received, with the client's agreement. Record in the approval file that T1 to T4 were not run, rather than leaving out this section.
 
