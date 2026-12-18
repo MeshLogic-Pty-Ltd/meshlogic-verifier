@@ -64,17 +64,31 @@ Known gap: the Windows binary is not yet Authenticode-signed, so a locked-down W
 
 A firm should see the tool fail before it trusts a pass. A tool that has only ever said PROVEN has not been tested.
 
+The expected results below are for meshlogic-verify release `meshlogic-console-v2.17.0` (14 December 2026). Record the release you ran in the working papers.
+
 | Test | Bundle | Expected verdict | Expected exit code |
 |---|---|---|---|
 | T1 Positive control | a genuine sample bundle | every record PROVEN | 0 |
-| T2 One byte changed in one record | tampered sample A | that record ALTERED, the others PROVEN | 2 |
-| T3 Record re-signed with a different key | tampered sample B | UNTRUSTED_KEY | 2 |
+| T2 One byte changed in one record, file not re-signed | tampered sample A | every record UNTRUSTED_KEY. The summary says the events were not checked because the bundle's signature does not verify ("the file may have been changed after it was signed") | 2 |
+| T3 Bundle signed with a different key | tampered sample B | every record UNTRUSTED_KEY | 2 |
 | T4 Corrupted bundle file | tampered sample C | MALFORMED | 2 |
-| T5 The firm's own tamper | the genuine sample, edited by the firm | the edited record is not PROVEN | 2 |
+| T5 The firm's own tamper | the genuine sample, with a record's content changed by the firm | no record reported intact: every record UNTRUSTED_KEY, or MALFORMED if the edit breaks the file | 2 |
 
 T5 matters most. On a copy of the genuine sample, the firm makes a change of its own choosing and confirms that the tool catches it. Pre-built tampered samples only show that the tool catches the tampering MeshLogic chose.
 
-**Availability:** the sample bundles for T1 to T4 are **not yet published**. When they are, they will be built from synthetic data in MeshLogic's own demo tenant and will contain no client information. Until then, T5 can be run on any genuine bundle the firm has received, with the client's agreement. Record in the approval file that T1 to T4 were not run, rather than leaving out this section.
+**What counts as a T5 change.** The signature covers the bundle's *content*: the file is parsed, put into one canonical form (RFC 8785), and that form is what was signed. So T5 must change content: a record's timestamp, hash or event field, the scope, or a commitment. Some edits change the file but no signed content, and the tool correctly still reports them PROVEN:
+
+- formatting: whitespace, line breaks, or the order of keys;
+- a field added that the verifier does not read (it is dropped when the file is parsed);
+- the convenience labels `signature.key_id` and `signer_fingerprint_sha256`. Trust comes only from the key the verifier pins, never from these labels.
+
+A re-stamp token (`restamp_tst_der_b64`) also sits outside the signature, so a timestamp can be re-stamped after signing. A re-stamp cannot make a false time PROVEN. It counts only if it verifies over the period root, which is signed, against a timestamp authority this verifier trusts. A re-stamp that is wrong for the period root lowers the period to NOT_YET_WITNESSED, even beside a good original. A good re-stamp beside an original that verifies leaves the period as it was, with the original's time. Where the original does not verify against this verifier's roots, a good re-stamp can carry the period: the report then says the root existed no later than the RE-STAMP time and that the second timestamp was used. So adding a good re-stamp in T5 can make a period's timestamp check pass where it failed before, at the later time. That is expected behaviour, not a missed change. Record in the working papers exactly what was changed, so a reviewer can see that T5 changed content.
+
+**Why T2 fails the whole bundle.** The bundle's signature covers every record. A change made by anyone who does not hold MeshLogic's signing key breaks that signature, and the tool checks it first. So the tool reports that no record could be checked, rather than naming the changed record. It does not report the bundle as intact. To find which record changed, ask for a fresh copy from the source and compare the two files.
+
+Each record also carries its own seal: an inclusion proof to its period's root. Once that root is anchored and witnessed, an independent timestamp authority has stamped it and a public transparency log has witnessed it; until then the record reads NOT_YET_ANCHORED or NOT_YET_WITNESSED (§6). If the holder of the signing key changed a record and re-signed the bundle, the signature would pass, but that record would read ALTERED, and the other records would keep their own verdicts. That case cannot be built without MeshLogic's production key, so no published sample shows it.
+
+**Availability:** the sample bundles for T1 to T4 are **not yet published**. When they are, they will be built from synthetic data and signed with a published test key, never the production key, so a sample can never be mistaken for real evidence. They will contain no client information, and this section will say how to run them. Until then, T5 can be run on any genuine bundle the firm has received, with the client's agreement. Record in the approval file that T1 to T4 were not run, rather than leaving out this section.
 
 ## 6. Verdicts
 
@@ -82,7 +96,7 @@ T5 matters most. On a copy of the genuine sample, the firm makes a change of its
 |---|---|---|
 | PROVEN | The signature, commitment, timestamp and transparency-log witness all check out against the pinned roots. | Rely on integrity and origin for this record, within the limits in §3. |
 | ALTERED | The record's content does not match what was sealed. | Treat it as a finding. Do not rely on the record; ask the client how it changed. |
-| UNTRUSTED_KEY | The record was signed by a key other than the pinned production key. | Treat it as a finding: the record did not come from the sealed production path. |
+| UNTRUSTED_KEY | The bundle's signature is missing, does not verify against the pinned production key, or was made with another key. Most often the file was changed after it was signed. It applies to every record in the bundle, because none could be checked. | Treat it as a finding. Do not rely on any record in the file. Ask for a fresh copy from the source. If the fresh copy verifies, compare the two to find what changed. |
 | NOT_YET_ANCHORED | The record is sealed, but its commitment has not yet been anchored. | Not a failure. Verify again after the anchoring interval, or request a `committed-only` bundle. |
 | NOT_YET_WITNESSED | The commitment is anchored, but the transparency-log witness is not yet present. | Not a failure. Verify again later. |
 | MALFORMED | The bundle or record cannot be parsed. | Request a new export. If it happens again, treat it as a finding. |
@@ -99,7 +113,11 @@ Record, for each engagement:
 - for each bundle relied on: the bundle file's SHA-256, the `SCOPE:` line, the full verifier report and the exit code;
 - the limits in §3, stated as limits.
 
-A printable report designed to be filed as-is is not yet available. Until it is, file the verifier's text output.
+From release `meshlogic-console-v2.18.0` (18 December 2026), the verifier writes a report designed to be filed as-is:
+
+    meshlogic_verify <bundle.zip> --report <new-file.html>
+
+This writes one self-contained HTML page (print it to PDF from a browser) and a JSON file with the same content beside it. It never overwrites an existing file. If the report cannot be written, the result is still printed and the exit code is 74. The same bundle checked with the same verifier file gives the same bytes, so a reviewer can run the check again and compare. The page leaves a line for the date the firm ran it. With an earlier release, file the verifier's text output.
 
 ## 8. What the firm still does
 
@@ -123,7 +141,6 @@ A fair objection: MeshLogic built the verifier that checks MeshLogic's evidence.
 |---|---|
 | Sample bundles for §5, T1 to T4 | not yet published |
 | Authenticode-signed Windows build | not yet published |
-| Printable verification report for working papers | not yet available |
 | Independent review of the verifier's code | not yet done |
 | Bit-for-bit reproduction of a release build by someone outside MeshLogic's release pipeline | not yet done. The build is pinned (`cargo build --locked --release`), but nobody has yet re-performed it independently and compared the output. |
 
