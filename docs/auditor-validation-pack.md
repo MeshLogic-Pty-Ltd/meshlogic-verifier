@@ -64,15 +64,20 @@ Known gap: the Windows binary is not yet Authenticode-signed, so a locked-down W
 
 A firm should see the tool fail before it trusts a pass. A tool that has only ever said PROVEN has not been tested.
 
-The expected results below are for meshlogic-verify release `meshlogic-console-v2.17.0` (14 December 2026). Record the release you ran in the working papers.
+The expected exit code depends on the release's **exit scheme**. Run `meshlogic-verify --version` first.
 
-| Test | Bundle | Expected verdict | Expected exit code |
-|---|---|---|---|
-| T1 Positive control | a genuine sample bundle | every record PROVEN | 0 |
-| T2 One byte changed in one record, file not re-signed | tampered sample A | every record UNTRUSTED_KEY. The summary says the events were not checked because the bundle's signature does not verify ("the file may have been changed after it was signed") | 2 |
-| T3 Bundle signed with a different key | tampered sample B | every record UNTRUSTED_KEY | 2 |
-| T4 Corrupted bundle file | tampered sample C | MALFORMED | 2 |
-| T5 The firm's own tamper | the genuine sample, with a record's content changed by the firm | no record reported intact: every record UNTRUSTED_KEY, or MALFORMED if the edit breaks the file | 2 |
+- A release that prints `exit-scheme meshlogic.verify-exit.v2` uses the **v2** column. The first is `meshlogic-cloud-backend-v2.64.0` / `meshlogic-console-v2.19.0` (20 December 2026).
+- An earlier release does not accept `--version`: it reports a usage error, exit 64. Use the **before v2** column for it.
+
+Record the release and its exit scheme in the working papers.
+
+| Test | Bundle | Expected verdict | Expected exit code, v2 | Expected exit code, before v2 |
+|---|---|---|---|---|
+| T1 Positive control | a genuine sample bundle | every record PROVEN | 0 | 0 |
+| T2 One byte changed in one record, file not re-signed | tampered sample A | every record UNTRUSTED_KEY. The summary says the events were not checked because the bundle's signature does not verify ("the file may have been changed after it was signed") | 1 | 2 |
+| T3 Bundle signed with a different key | tampered sample B | every record UNTRUSTED_KEY | 1 | 2 |
+| T4 Corrupted bundle file | tampered sample C | MALFORMED | 1 | 2 |
+| T5 The firm's own tamper | the genuine sample, with a record's content changed by the firm | no record reported intact: every record UNTRUSTED_KEY, or MALFORMED if the edit breaks the file | 1 | 2 |
 
 T5 matters most. On a copy of the genuine sample, the firm makes a change of its own choosing and confirms that the tool catches it. Pre-built tampered samples only show that the tool catches the tampering MeshLogic chose.
 
@@ -100,8 +105,24 @@ Each record also carries its own seal: an inclusion proof to its period's root. 
 | NOT_YET_ANCHORED | The record is sealed, but its commitment has not yet been anchored. | Not a failure. Verify again after the anchoring interval, or request a `committed-only` bundle. |
 | NOT_YET_WITNESSED | The commitment is anchored, but the transparency-log witness is not yet present. | Not a failure. Verify again later. |
 | MALFORMED | The bundle or record cannot be parsed. | Request a new export. If it happens again, treat it as a finding. |
+| WITNESS_INVALID (v2) | A timestamp or transparency-log witness is in the bundle but does not verify. It does not parse, its signature fails, it vouches for a different root, or its signing certificate breaks RFC 3161. It does not say the record changed. | Treat it as a finding about the witness. Request a fresh export and verify again, because damage in transit grades the same way. |
+| UNVERIFIABLE (v2) | A witness is there, but this verifier was not given the trust to judge it (a log or timestamp authority it does not trust). Not a finding against the record. A fresh copy of the bundle will not change it. | Verify with the current release. If it still reads UNVERIFIABLE, raise it with MeshLogic. |
 
-Exit code 0 means every record is PROVEN. Exit code 2 means at least one record is not, or the bundle is unreadable. Exit code 64 is a usage error.
+A release before v2 has no WITNESS_INVALID or UNVERIFIABLE: it grades those cases NOT_YET_WITNESSED.
+
+**Exit codes, v2** (`meshlogic.verify-exit.v2`, printed by `--version` and carried as `exit_scheme` in the JSON report):
+
+| Exit code | Means | Verdicts |
+|---|---|---|
+| 0 | Every record is PROVEN | PROVEN |
+| 1 | A finding: something does not verify, or the bundle is unreadable | ALTERED, UNTRUSTED_KEY, MALFORMED, WITNESS_INVALID |
+| 2 | Not proven, and not a finding | NOT_YET_ANCHORED, NOT_YET_WITNESSED, UNVERIFIABLE |
+| 64 | Usage error | |
+| 74 | The report file asked for could not be written (the result is still printed) | |
+
+**Exit codes, before v2:** 0 means every record is PROVEN. 2 means at least one record is not, including a finding, or the bundle is unreadable. 64 is a usage error. 74 means the report file could not be written.
+
+★ A script that treats any non-zero exit as "not proven" works with both schemes. A script that tests for exit 2 specifically misses a v2 finding, which exits 1. Check the scheme before branching on a particular code.
 
 ## 7. Working papers
 
@@ -110,7 +131,7 @@ Record, for each engagement:
 - the release tag and the SHA-256 of the binary used (§4, step 4);
 - the cosign output (§4, step 3);
 - the results of T1 to T5 (§5), at least once for each release the firm approves;
-- for each bundle relied on: the bundle file's SHA-256, the `SCOPE:` line, the full verifier report and the exit code;
+- for each bundle relied on: the bundle file's SHA-256, the `SCOPE:` line, the full verifier report, and the exit code with its exit scheme (§6);
 - the limits in §3, stated as limits.
 
 From release `meshlogic-console-v2.18.0` (18 December 2026), the verifier writes a report designed to be filed as-is:
