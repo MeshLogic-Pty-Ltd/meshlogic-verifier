@@ -1,0 +1,176 @@
+{
+  "note": "TEST KEY samples. Not evidence. Run each one with --test-key.",
+  "samples": [
+    {
+      "exit_code": 0,
+      "file": "01-proven.zip",
+      "pack_test": "T1",
+      "problem": "Nothing",
+      "records": [
+        {
+          "id": "sample-leaf-C",
+          "verdict": "PROVEN"
+        },
+        {
+          "id": "sample-leaf-E",
+          "verdict": "PROVEN"
+        }
+      ],
+      "result": "PROVEN",
+      "sha256": "f94320952896ea966cfb0b01422c3a722214c3fe2bf113054454291e17e393ae"
+    },
+    {
+      "exit_code": 1,
+      "file": "02-altered.zip",
+      "pack_test": null,
+      "problem": "One record changed, and the bundle signed again with the same key",
+      "records": [
+        {
+          "id": "sample-leaf-C",
+          "verdict": "ALTERED"
+        },
+        {
+          "id": "sample-leaf-E",
+          "verdict": "PROVEN"
+        }
+      ],
+      "result": "ALTERED",
+      "sha256": "6227a556a4e14a7575f023423ae50167ad1b5af07a6b1498b27cd5f57b6cba4c"
+    },
+    {
+      "exit_code": 1,
+      "file": "03-changed-after-signing.zip",
+      "pack_test": "T2",
+      "problem": "One byte of one record changed, and the bundle not signed again",
+      "records": [
+        {
+          "id": "sample-leaf-C",
+          "verdict": "UNTRUSTED_KEY"
+        },
+        {
+          "id": "sample-leaf-E",
+          "verdict": "UNTRUSTED_KEY"
+        }
+      ],
+      "result": "UNTRUSTED_KEY",
+      "sha256": "0cefd58bc55f31090687b9cb37ebafc00d4929bbeb59d2c9e084ba157928fa3d"
+    },
+    {
+      "exit_code": 1,
+      "file": "04-different-key.zip",
+      "pack_test": "T3",
+      "problem": "Signed with a different key",
+      "records": [
+        {
+          "id": "sample-leaf-C",
+          "verdict": "UNTRUSTED_KEY"
+        },
+        {
+          "id": "sample-leaf-E",
+          "verdict": "UNTRUSTED_KEY"
+        }
+      ],
+      "result": "UNTRUSTED_KEY",
+      "sha256": "6ffea8e5b8d3b9907d64cf7b0c9ce069df7248717d579b240f135b315cfeb506"
+    },
+    {
+      "exit_code": 2,
+      "file": "05-not-yet-anchored.zip",
+      "pack_test": null,
+      "problem": "One record is not sealed yet",
+      "records": [
+        {
+          "id": "sample-leaf-C",
+          "verdict": "NOT_YET_ANCHORED"
+        },
+        {
+          "id": "sample-leaf-E",
+          "verdict": "PROVEN"
+        }
+      ],
+      "result": "NOT_YET_ANCHORED",
+      "sha256": "160611906213edcf15606b50bd482a38d825e4c86d74207c848a45b530c49d45"
+    },
+    {
+      "exit_code": 2,
+      "file": "06-not-yet-witnessed.zip",
+      "pack_test": null,
+      "problem": "Sealed and timestamped, but with no transparency-log witness yet",
+      "records": [
+        {
+          "id": "sample-leaf-C",
+          "verdict": "NOT_YET_WITNESSED"
+        },
+        {
+          "id": "sample-leaf-E",
+          "verdict": "NOT_YET_WITNESSED"
+        }
+      ],
+      "result": "NOT_YET_WITNESSED",
+      "sha256": "94c0d85e3c0b710511420d2d4b8af672aba06bbc6f183f05c243690ad4b7d030"
+    },
+    {
+      "exit_code": 1,
+      "file": "07-malformed-record.zip",
+      "pack_test": null,
+      "problem": "One record's proof cannot be read",
+      "records": [
+        {
+          "id": "sample-leaf-C",
+          "verdict": "MALFORMED"
+        },
+        {
+          "id": "sample-leaf-E",
+          "verdict": "PROVEN"
+        }
+      ],
+      "result": "MALFORMED",
+      "sha256": "49012e2a6abc7d7c277cf73199d286decb4548d618b04c8300e303a74105c1c0"
+    },
+    {
+      "exit_code": 1,
+      "file": "08-corrupted-file.zip",
+      "pack_test": "T4",
+      "problem": "The file is cut in half",
+      "records": [],
+      "result": "MALFORMED",
+      "sha256": "706282e22781b3545064281951202d52f6fc98995d082b177b2853e8d462bf59"
+    },
+    {
+      "exit_code": 1,
+      "file": "09-witness-invalid.zip",
+      "pack_test": null,
+      "problem": "The transparency-log witness names the trusted log but is signed by another key",
+      "records": [
+        {
+          "id": "sample-leaf-C",
+          "verdict": "WITNESS_INVALID"
+        },
+        {
+          "id": "sample-leaf-E",
+          "verdict": "WITNESS_INVALID"
+        }
+      ],
+      "result": "WITNESS_INVALID",
+      "sha256": "5dc3d747f902773111745b44174210fab47541a40cd2a8595391ac5bf6f6794d"
+    },
+    {
+      "exit_code": 2,
+      "file": "10-unverifiable.zip",
+      "pack_test": null,
+      "problem": "The transparency-log witness is from a log this verifier is not given trust for",
+      "records": [
+        {
+          "id": "sample-leaf-C",
+          "verdict": "UNVERIFIABLE"
+        },
+        {
+          "id": "sample-leaf-E",
+          "verdict": "UNVERIFIABLE"
+        }
+      ],
+      "result": "UNVERIFIABLE",
+      "sha256": "ab03de7ec571b55e542fd1793b8af3e1237b06857f1108761474ae9bf5ec5fba"
+    }
+  ]
+}
