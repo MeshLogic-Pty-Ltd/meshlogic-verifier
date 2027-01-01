@@ -1,0 +1,4 @@
+# Checked byte for byte: no line-ending conversion.
+*.zip binary
+*.json text eol=lf
+*.md text eol=lf

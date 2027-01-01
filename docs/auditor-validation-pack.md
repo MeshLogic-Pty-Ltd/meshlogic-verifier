@@ -73,13 +73,13 @@ Record the release and its exit scheme in the working papers.
 
 | Test | Bundle | Expected verdict | Expected exit code, v2 | Expected exit code, before v2 |
 |---|---|---|---|---|
-| T1 Positive control | a genuine sample bundle | every record PROVEN | 0 | 0 |
-| T2 One byte changed in one record, file not re-signed | tampered sample A | every record UNTRUSTED_KEY. The summary says the events were not checked because the bundle's signature does not verify ("the file may have been changed after it was signed") | 1 | 2 |
-| T3 Bundle signed with a different key | tampered sample B | every record UNTRUSTED_KEY | 1 | 2 |
-| T4 Corrupted bundle file | tampered sample C | MALFORMED | 1 | 2 |
-| T5 The firm's own tamper | the genuine sample, with a record's content changed by the firm | no record reported intact: every record UNTRUSTED_KEY, or MALFORMED if the edit breaks the file | 1 | 2 |
+| T1 Positive control | `01-proven.zip` | every record PROVEN | 0 | 0 |
+| T2 One byte changed in one record, file not re-signed | `03-changed-after-signing.zip` | every record UNTRUSTED_KEY. The summary says the events were not checked because the bundle's signature does not verify ("the file may have been changed after it was signed") | 1 | 2 |
+| T3 Bundle signed with a different key | `04-different-key.zip` | every record UNTRUSTED_KEY | 1 | 2 |
+| T4 Corrupted bundle file | `08-corrupted-file.zip` | MALFORMED | 1 | 2 |
+| T5 The firm's own tamper | a copy of `01-proven.zip`, or of a genuine bundle, with a record's content changed by the firm | no record reported intact: every record UNTRUSTED_KEY, or MALFORMED if the edit breaks the file | 1 | 2 |
 
-T5 matters most. On a copy of the genuine sample, the firm makes a change of its own choosing and confirms that the tool catches it. Pre-built tampered samples only show that the tool catches the tampering MeshLogic chose.
+T5 matters most. On a copy of `01-proven.zip`, or of a genuine bundle it has received with the client's agreement, the firm makes a change of its own choosing and confirms that the tool catches it. Pre-built tampered samples only show that the tool catches the tampering MeshLogic chose.
 
 **What counts as a T5 change.** The signature covers the bundle's *content*: the file is parsed, put into one canonical form (RFC 8785), and that form is what was signed. So T5 must change content: a record's timestamp, hash or event field, the scope, or a commitment. Some edits change the file but no signed content, and the tool correctly still reports them PROVEN:
 
@@ -91,9 +91,19 @@ A re-stamp token (`restamp_tst_der_b64`) also sits outside the signature, so a t
 
 **Why T2 fails the whole bundle.** The bundle's signature covers every record. A change made by anyone who does not hold MeshLogic's signing key breaks that signature, and the tool checks it first. So the tool reports that no record could be checked, rather than naming the changed record. It does not report the bundle as intact. To find which record changed, ask for a fresh copy from the source and compare the two files.
 
-Each record also carries its own seal: an inclusion proof to its period's root. Once that root is anchored and witnessed, an independent timestamp authority has stamped it and a public transparency log has witnessed it; until then the record reads NOT_YET_ANCHORED or NOT_YET_WITNESSED (§6). If the holder of the signing key changed a record and re-signed the bundle, the signature would pass, but that record would read ALTERED, and the other records would keep their own verdicts. That case cannot be built without MeshLogic's production key, so no published sample shows it.
+Each record also carries its own seal: an inclusion proof to its period's root. Once that root is anchored and witnessed, an independent timestamp authority has stamped it and a public transparency log has witnessed it; until then the record reads NOT_YET_ANCHORED or NOT_YET_WITNESSED (§6). If the holder of the signing key changed a record and re-signed the bundle, the signature would pass, but that record would read ALTERED, and the other records would keep their own verdicts. `02-altered.zip` shows that case, signed again with the published test key. On a genuine bundle it cannot be built without MeshLogic's production key.
 
-**Availability:** the sample bundles for T1 to T4 are **not yet published**. When they are, they will be built from synthetic data and signed with a published test key, never the production key, so a sample can never be mistaken for real evidence. They will contain no client information, and this section will say how to run them. Until then, T5 can be run on any genuine bundle the firm has received, with the client's agreement. Record in the approval file that T1 to T4 were not run, rather than leaving out this section.
+**Where the samples are, and how to run them.** The bundles named above are in this repository's [`samples`](../samples) folder, with one more for each remaining verdict in §6. Run each with `--test-key`, and use release `meshlogic-console-v2.19.0` / `meshlogic-cloud-backend-v2.64.0` or later:
+
+```sh
+meshlogic-verify-<platform> --test-key 01-proven.zip
+echo $?
+```
+
+- The samples are built from synthetic data and signed with a published test key, never the production key. They contain no client information.
+- Every line of output starts with `[TEST KEY]`, so a sample cannot be mistaken for real evidence. Without `--test-key`, the verifier does not accept any sample.
+- The timestamp in them is real. The transparency-log witness is a test stand-in, not the public Rekor log. So these tests show that the tool's checks work, not that a public log witnessed anything.
+- `--test-key` first shipped in `meshlogic-console-v2.18.0` / `meshlogic-cloud-backend-v2.63.0`. With an earlier release, T1 to T4 cannot be run: record that in the approval file, rather than leaving out this section.
 
 ## 6. Verdicts
 
@@ -160,7 +170,6 @@ A fair objection: MeshLogic built the verifier that checks MeshLogic's evidence.
 
 | Item | State |
 |---|---|
-| Sample bundles for §5, T1 to T4 | not yet published |
 | Authenticode-signed Windows build | not yet published |
 | Independent review of the verifier's code | not yet done |
 | Bit-for-bit reproduction of a release build by someone outside MeshLogic's release pipeline | not yet done. The build is pinned (`cargo build --locked --release`), but nobody has yet re-performed it independently and compared the output. |
